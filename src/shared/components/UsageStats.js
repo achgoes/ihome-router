@@ -16,6 +16,7 @@ import { Skeleton } from "./Loading";
 import OverviewCardsBase from "@/app/(dashboard)/dashboard/usage/components/OverviewCards";
 import UsageTableBase, { fmt, fmtTime } from "@/app/(dashboard)/dashboard/usage/components/UsageTable";
 import { buildUsageGroups } from "@/shared/utils/usageGrouping";
+import { DEFAULT_USAGE_CURRENCY } from "@/shared/utils/currency";
 import dynamic from "next/dynamic";
 const TOPOLOGY_SKELETON_NODES = [
   { left: "24%", top: "24%" },
@@ -317,7 +318,14 @@ const PERIODS = [
   { value: "all", label: "All" },
 ];
 
-export default function UsageStats({ period: periodProp, setPeriod: setPeriodProp, hidePeriodSelector = false } = {}) {
+// OLD: export default function UsageStats({ period: periodProp, setPeriod: setPeriodProp, hidePeriodSelector = false } = {}) {
+export default function UsageStats({
+  period: periodProp,
+  setPeriod: setPeriodProp,
+  currency: currencyProp,
+  hidePeriodSelector = false,
+} = {}) {
+  const currency = currencyProp ?? DEFAULT_USAGE_CURRENCY;
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -675,13 +683,15 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
       )}
 
       {/* Overview cards */}
-      {loading ? spinner : <OverviewCards stats={stats} />}
+      {/* OLD: {loading ? spinner : <OverviewCards stats={stats} />} */}
+      {loading ? spinner : <OverviewCards stats={stats} currency={currency} />}
 
       {/* Provider topology + Recent Requests */}
       {loading && !providers.length ? spinner : livePanel}
 
       {/* Token / Cost chart - sync period */}
-      {loading ? spinner : <MemoUsageChart period={period} />}
+      {/* OLD: {loading ? spinner : <MemoUsageChart period={period} />} */}
+      {loading ? spinner : <MemoUsageChart period={period} currency={currency} />}
 
       {/* Provider and model breakdown charts */}
       {!loading && (stats.byProvider || stats.byModel) && (
@@ -728,6 +738,7 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
             sortOrder={sortOrder}
             onToggleSort={toggleSort}
             viewMode={viewMode}
+            currency={currency}
             storageKey={activeTableConfig.storageKey}
             renderSummaryCells={activeTableConfig.renderSummaryCells}
             renderDetailCells={activeTableConfig.renderDetailCells}

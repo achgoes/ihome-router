@@ -13,8 +13,9 @@ import {
 } from "recharts";
 import Card from "@/shared/components/Card";
 import { fmtCompactTokens } from "./tokenDisplay";
+import { DEFAULT_USAGE_CURRENCY, formatUsageCost } from "@/shared/utils/currency";
 
-const fmtCost = (n) => `$${(n || 0).toFixed(4)}`;
+// OLD: const fmtCost = (n) => `$${(n || 0).toFixed(4)}`;
 const fmtRequests = (n) => String(n || 0);
 
 const VIEW_MODES = [
@@ -26,10 +27,11 @@ const VIEW_MODES = [
 const VIEW_CONFIG = {
   tokens:   { dataKey: "tokens",   color: "#6366f1", gradId: "gradTokens",   formatter: fmtCompactTokens, label: "Tokens" },
   requests: { dataKey: "requests", color: "#14b8a6", gradId: "gradRequests", formatter: fmtRequests, label: "Requests" },
-  cost:     { dataKey: "cost",     color: "#f59e0b", gradId: "gradCost",     formatter: fmtCost,     label: "Cost" },
+  // OLD: cost: { dataKey: "cost", color: "#f59e0b", gradId: "gradCost", formatter: fmtCost, label: "Cost" },
+  cost:     { dataKey: "cost",     color: "#f59e0b", gradId: "gradCost",     label: "Cost" },
 };
 
-export default function UsageChart({ period = "7d" }) {
+export default function UsageChart({ period = "7d", currency = DEFAULT_USAGE_CURRENCY }) {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState("tokens");
@@ -109,8 +111,15 @@ export default function UsageChart({ period = "7d" }) {
               tick={{ fontSize: 10, fill: "currentColor", fillOpacity: 0.5 }}
               tickLine={false}
               axisLine={false}
-              tickFormatter={cfg.formatter}
-              width={50}
+              // OLD: tickFormatter={cfg.formatter}
+              // OLD: width={50}
+              tickFormatter={(value) => {
+                if (viewMode === "cost") {
+                  return formatUsageCost(value, currency, { decimals: 4, compact: true }).primary;
+                }
+                return cfg.formatter(value);
+              }}
+              width={viewMode === "cost" && currency === "IDR" ? 68 : 50}
             />
             <Tooltip
               contentStyle={{
@@ -121,7 +130,14 @@ export default function UsageChart({ period = "7d" }) {
                 fontSize: "12px",
                 color: "var(--color-text-main)",
               }}
-              formatter={(value) => [cfg.formatter(value), cfg.label]}
+              // OLD: formatter={(value) => [cfg.formatter(value), cfg.label]}
+              formatter={(value) => {
+                if (viewMode === "cost") {
+                  const formatted = formatUsageCost(value, currency, { decimals: 4 });
+                  return [`${formatted.primary} (${formatted.secondary})`, cfg.label];
+                }
+                return [cfg.formatter(value), cfg.label];
+              }}
             />
             <Area
               type="monotone"
@@ -142,4 +158,5 @@ export default function UsageChart({ period = "7d" }) {
 
 UsageChart.propTypes = {
   period: PropTypes.string,
+  currency: PropTypes.oneOf(["IDR", "USD"]),
 };

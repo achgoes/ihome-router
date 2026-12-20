@@ -4,7 +4,7 @@
 
 ## Ringkasan Proyek
 
-- **Nama UI:** `iHome - Router` (rebrand dari `9Router` / `9router-app`; folder repo & runtime data dir tetap `d:\9router` dan `~/.9router` untuk kompatibilitas).
+- **Nama UI:** `iHome - Router` (nama paket di `package.json`: `ihome_router`, sebelumnya `9router-app`; folder repo & runtime data dir tetap `d:\9router` dan `~/.9router` untuk kompatibilitas).
 - **Stack:** Next.js 16 (App Router, JS ESM, **bukan TypeScript**), React 19, Tailwind/PostCSS, Zustand, SQLite (`src/lib/db/`), engine routing/translasi di `open-sse/`.
 - **Alias Import:** `@/*` → `src/*` (`jsconfig.json`).
 - **Port:** Default `20128` (`custom-server.js`), `next dev` di `20127`.
@@ -44,7 +44,7 @@
 - `src/app/layout.js` — Metadata `<title>`, `icons.icon = "/ihomerouter-icon-64.png"`, `themeColor = "#070d1a"`, inline script tema default `'dark'`.
 - `src/app/manifest.js` — `name`, `short_name = "iHome-Router"`, warna `#070d1a`, ikon PWA ke `/ihomerouter-icon-192.jpg` & `/ihomerouter-icon-512.jpg`.
 - **Palet Warna (selaras dengan logo):**
-  - `src/app/globals.css` — Light mode icy blue-white (`#f3f8fc`, text `#0b1629`, primary `#1E66EE`); Dark mode deep midnight navy (`#070d1a`, surface `#101b33`, icon accent `#22d3ee`, primary action `#1E66EE` / hover `#1652C8`).
+  - `src/app/globals.css` — Light mode icy blue-white (`#f3f8fc`, text `#0b1629`, primary & icon accent `#1E66EE`); Dark mode deep midnight navy (`#070d1a`, surface `#101b33`, primary action & active/header icon `#1E66EE` / hover `#1652C8`).
   - `src/shared/constants/colors.js` — Sinkron dengan token palet `iHome - Router`.
   - `src/shared/components/Button.js`, `PricingModal.js`, `UsageStats.js`, `McpMarketplaceModal.js`, `profile/page.js`, `PxpipeClient.js`, dan chart tabs di `usage/components/*` — Tombol aktif/primary memakai `#1E66EE` (`rgb(30, 102, 238)`, hover `#1652C8`).
   - `public/backgrounds/wallpaper.svg` & `wallpaper-dark.svg` — Di-tint biru-cyan (file asli disimpan sebagai `*-old.svg`).
@@ -109,7 +109,7 @@ Dipakai adaptif terang/gelap di:
 | `endpoint/` | **Diubah** | Tunnel & Tailscale di-comment di `EndpointPageClient.js` |
 | `providers/` | **Tanpa perubahan** | Daftar & detail koneksi provider |
 | `combos/` | **Tanpa perubahan** | Combo & Vision Adapter |
-| `usage/` | Logika tanpa perubahan | Hanya warna tombol tab di `ProviderBarChart`, `TopModelsChart`, `UsageChart` diperbarui ke `#1E66EE` |
+| `usage/` | **Diubah** | Default biaya dalam Rupiah (`Rp IDR`) + USD halus di bawahnya & tombol switch `Rp IDR` / `$ USD` (`src/shared/utils/currency.js`, `usage/page.js`, `UsageStats.js`, `OverviewCards.js`, `UsageChart.js`, `UsageTable.js`); warna tab `#1E66EE` |
 | `quota/` | **Tanpa perubahan** | Quota Tracker |
 | `token-saver/` | **Tanpa perubahan** | RTK / Headroom / compression settings |
 | `media-providers/` | Aktif (System) | Embedding, image, video, tts, stt, systemone, web |

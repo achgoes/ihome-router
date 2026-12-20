@@ -1069,19 +1069,21 @@ button:disabled,
   background-color: rgba(255, 255, 255, 0.80);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 1px 3px rgba(2, 132, 199, 0.12),
-    0 0 0 1px rgba(14, 165, 233, 0.18);
+    0 1px 3px rgba(30, 102, 238, 0.14),
+    0 0 0 1px rgba(30, 102, 238, 0.22);
 }
 .dark .lg-nav-active {
   /* OLD: rgba(255, 255, 255, 0.10) */
-  background: linear-gradient(90deg, rgba(14, 165, 233, 0.22) 0%, rgba(99, 102, 241, 0.14) 100%);
+  /* OLD: background: linear-gradient(90deg, rgba(14, 165, 233, 0.22) 0%, rgba(99, 102, 241, 0.14) 100%); */
+  background: linear-gradient(90deg, rgba(30, 102, 238, 0.24) 0%, rgba(99, 102, 241, 0.14) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(125, 211, 252, 0.20),
-    0 0 0 1px rgba(56, 189, 248, 0.22),
-    0 2px 10px -2px rgba(14, 165, 233, 0.25);
+    inset 0 1px 0 rgba(125, 211, 252, 0.18),
+    0 0 0 1px rgba(30, 102, 238, 0.36),
+    0 2px 10px -2px rgba(30, 102, 238, 0.28);
 }
 .lg-nav-active > .material-symbols-outlined {
-  color: var(--color-brand-500);
+  /* OLD: color: var(--color-brand-500); */
+  color: var(--color-brand-600);
 }
 .lg-nav-active > span:not(.material-symbols-outlined) {
   color: var(--color-text-main);
@@ -1089,7 +1091,8 @@ button:disabled,
 
 /* Icons inherit the vivid brand accent; body copy keeps the darker text step. */
 .material-symbols-outlined.text-primary {
-  color: var(--color-brand-500);
+  /* OLD: color: var(--color-brand-500); */
+  color: var(--color-brand-600);
 }
 
 /* Floating toast: frosted but keeps its semantic tint */
@@ -1104,7 +1107,8 @@ button:disabled,
   background-color: rgba(255, 255, 255, 0.92);
 }
 .dark .lg-nav-item.lg-nav-active:hover {
-  background: linear-gradient(90deg, rgba(14, 165, 233, 0.28) 0%, rgba(99, 102, 241, 0.20) 100%);
+  /* OLD: background: linear-gradient(90deg, rgba(14, 165, 233, 0.28) 0%, rgba(99, 102, 241, 0.20) 100%); */
+  background: linear-gradient(90deg, rgba(30, 102, 238, 0.30) 0%, rgba(99, 102, 241, 0.20) 100%);
 }
 
 /* Mobile tuning: lighter blur keeps scrolling smooth */
@@ -1171,7 +1175,8 @@ textarea.lg-inset:focus {
   color: var(--color-text-main);
 }
 .dark .lg-nav-active > .material-symbols-outlined {
-  color: var(--color-brand-500);
+  /* OLD: color: var(--color-brand-500); */
+  color: var(--color-brand-600);
 }
 
 /* Optical sizing so SF Pro / Inter pick the right cut at every size */

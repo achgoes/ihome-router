@@ -5,9 +5,11 @@ import PropTypes from "prop-types";
 import Card from "@/shared/components/Card";
 import Badge from "@/shared/components/Badge";
 import { USAGE_VALUE_COLUMNS } from "@/shared/utils/usageGrouping";
+import { DEFAULT_USAGE_CURRENCY, formatUsageCost } from "@/shared/utils/currency";
 
 const fmt = (n) => new Intl.NumberFormat().format(n || 0);
-const fmtCost = (n) => `$${(n || 0).toFixed(2)}`;
+// OLD: const fmtCost = (n) => `$${(n || 0).toFixed(2)}`;
+const fmtCost = (n, currency = DEFAULT_USAGE_CURRENCY) => formatUsageCost(n, currency).primary;
 
 function fmtTime(iso) {
   if (!iso) return "Never";
@@ -36,7 +38,7 @@ const VALUE_COL_WIDTH = 10;
 /**
  * Render 3 token or cost cells based on viewMode
  */
-function ValueCells({ item, viewMode, isSummary = false }) {
+function ValueCells({ item, viewMode, isSummary = false, currency = DEFAULT_USAGE_CURRENCY }) {
   if (viewMode === "tokens") {
     return (
       <>
@@ -55,21 +57,31 @@ function ValueCells({ item, viewMode, isSummary = false }) {
       </>
     );
   }
+  const inputDisp = formatUsageCost(item.inputCost, currency);
+  const cachedDisp = formatUsageCost(item.cachedCost, currency);
+  const outputDisp = formatUsageCost(item.outputCost, currency);
+  const totalDisp = formatUsageCost(item.totalCost || item.cost, currency);
   return (
     <>
-      <td className={`${CELL} text-right text-text-muted`}>
-        {isSummary && item.inputCost === undefined ? "—" : fmtCost(item.inputCost)}
+      <td className={`${CELL} text-right text-text-muted`} title={isSummary && item.inputCost === undefined ? undefined : `${inputDisp.primary} (${inputDisp.secondary})`}>
+        {isSummary && item.inputCost === undefined ? "—" : inputDisp.primary}
       </td>
-      <td className={`${CELL} text-right text-text-muted`}>
-        {item.cachedCost ? fmtCost(item.cachedCost) : "—"}
+      <td className={`${CELL} text-right text-text-muted`} title={item.cachedCost ? `${cachedDisp.primary} (${cachedDisp.secondary})` : undefined}>
+        {item.cachedCost ? cachedDisp.primary : "—"}
       </td>
-      <td className={`${CELL} text-right text-text-muted`}>
-        {isSummary && item.outputCost === undefined ? "—" : fmtCost(item.outputCost)}
+      <td className={`${CELL} text-right text-text-muted`} title={isSummary && item.outputCost === undefined ? undefined : `${outputDisp.primary} (${outputDisp.secondary})`}>
+        {isSummary && item.outputCost === undefined ? "—" : outputDisp.primary}
       </td>
-      <td className={`${CELL} text-right`}>
-        <span className="text-[13px] font-semibold text-warning">
-          {fmtCost(item.totalCost || item.cost)}
-        </span>
+      <td className={`${CELL} text-right`} title={`${totalDisp.primary} (${totalDisp.secondary})`}>
+        {/* OLD: <span className="text-[13px] font-semibold text-warning">{fmtCost(item.totalCost || item.cost)}</span> */}
+        <div className="flex flex-col items-end leading-tight">
+          <span className="text-[13px] font-semibold text-warning">
+            {totalDisp.primary}
+          </span>
+          <span className="text-[10px] text-text-muted/65 font-normal">
+            {totalDisp.secondary}
+          </span>
+        </div>
       </td>
     </>
   );
@@ -79,6 +91,7 @@ ValueCells.propTypes = {
   item: PropTypes.object.isRequired,
   viewMode: PropTypes.string.isRequired,
   isSummary: PropTypes.bool,
+  currency: PropTypes.oneOf(["IDR", "USD"]),
 };
 
 /**
@@ -108,6 +121,7 @@ export default function UsageTable({
   sortOrder,
   onToggleSort,
   viewMode,
+  currency = DEFAULT_USAGE_CURRENCY,
   storageKey,
   renderDetailCells,
   renderSummaryCells,
@@ -239,7 +253,7 @@ export default function UsageTable({
                     </div>
                   </td>
                   {renderSummaryCells(group)}
-                  <ValueCells item={group.summary} viewMode={viewMode} isSummary />
+                  <ValueCells item={group.summary} viewMode={viewMode} isSummary currency={currency} />
                 </tr>
                 {/* Detail rows */}
                 {expanded.has(group.groupKey) && group.items.map((item) => (
@@ -248,7 +262,7 @@ export default function UsageTable({
                     className="group-detail transition-colors hover:bg-white/25 dark:hover:bg-white/[0.03] [&>td:first-child]:pl-11"
                   >
                     {renderDetailCells(item)}
-                    <ValueCells item={item} viewMode={viewMode} />
+                    <ValueCells item={item} viewMode={viewMode} currency={currency} />
                   </tr>
                 ))}
               </Fragment>
@@ -280,6 +294,7 @@ UsageTable.propTypes = {
   sortOrder: PropTypes.string.isRequired,
   onToggleSort: PropTypes.func.isRequired,
   viewMode: PropTypes.string.isRequired,
+  currency: PropTypes.oneOf(["IDR", "USD"]),
   storageKey: PropTypes.string.isRequired,
   renderDetailCells: PropTypes.func.isRequired,
   renderSummaryCells: PropTypes.func.isRequired,
