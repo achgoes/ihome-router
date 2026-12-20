@@ -1,30 +1,55 @@
 services:
-  9router:
-    image: decolua/9router:latest
-    container_name: 9router
-    restart: always
+  # OLD: 9router:
+  # OLD:   image: decolua/9router:latest
+  # OLD:   container_name: 9router
+  # OLD:   restart: always
+  ihome-router:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ihome-router:latest
+    container_name: ihome-router
+    restart: unless-stopped
     ports:
-      - "20128:20128"
+      # Untuk akses langsung IP_VPS:20127.
+      # Jika memakai reverse proxy (Nginx/Caddy + HTTPS) di host VPS, ubah menjadi:
+      # - "127.0.0.1:20127:20127"
+      # OLD: - "20128:20128"
+      - "20127:20127"
     volumes:
-      - 9router-data:/app/data
+      # OLD: - 9router-data:/app/data
+      - ihome-router-data:/app/data
     env_file:
       - .env
     environment:
       DATA_DIR: /app/data
-      PORT: "20128"
+      # OLD: PORT: "20128"
+      PORT: "20127"
       HOSTNAME: "0.0.0.0"
       NODE_ENV: production
-      HEADROOM_URL: http://headroom:8787
-    depends_on:
-      - headroom
+      # Aktifkan jika menjalankan service headroom (--profile headroom):
+      # OLD: HEADROOM_URL: http://headroom:8787
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:20127/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    # OLD: depends_on:
+    # OLD:   - headroom
 
+  # Opsional: jalankan hanya jika butuh fitur kompresi Headroom (Token Saver):
+  # docker compose --profile headroom up -d
   headroom:
     image: ghcr.io/chopratejas/headroom:latest
     container_name: headroom
-    restart: always
+    profiles: ["headroom"]
+    restart: unless-stopped
     ports:
       - "127.0.0.1:8787:8787"
 
 volumes:
-  9router-data:
-    name: 9router-data
+  # OLD: 9router-data:
+  # OLD:   name: 9router-data
+  ihome-router-data:
+    name: ihome-router-data

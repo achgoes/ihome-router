@@ -1,0 +1,229 @@
+====================================================================
+PANDUAN SETUP DOCKER iHome - Router DI VPS (PORT 20127)
+====================================================================
+
+Dokumen ini berisi langkah lengkap instalasi Docker, konfigurasi
+environment, build image, menjalankan container iHome - Router di
+port 20127, hingga opsi HTTPS Reverse Proxy dan backup data.
+
+
+--------------------------------------------------------------------
+1. PERSIAPAN & INSTALASI DOCKER DI VPS (UBUNTU / DEBIAN)
+--------------------------------------------------------------------
+Login ke VPS via SSH, lalu update package dan pasang Docker +
+Docker Compose plugin:
+
+  sudo apt update && sudo apt upgrade -y
+  sudo apt install -y ca-certificates curl gnupg git
+
+Install Docker menggunakan script resmi Docker:
+
+  curl -fsSL https://get.docker.com | sudo sh
+
+(Opsional) Agar bisa menjalankan perintah docker tanpa sudo:
+
+  sudo usermod -aG docker $USER
+  newgrp docker
+
+Verifikasi versi Docker dan Docker Compose:
+
+  docker --version
+  docker compose version
+
+
+--------------------------------------------------------------------
+2. UPLOAD / CLONE PROJECT KE VPS
+--------------------------------------------------------------------
+Pilih salah satu cara berikut:
+
+Opsi A - Clone dari Git repository kamu:
+  git clone <URL_REPO_KAMU> ~/ihome-router
+  cd ~/ihome-router
+
+Opsi B - Upload langsung dari PC lokal ke VPS (via scp / rsync):
+  # Jalankan dari terminal PC lokal (sesuaikan user & IP VPS):
+  scp -r d:\ihome-router user@IP_VPS:~/ihome-router
+  # Lalu di VPS masuk ke folder:
+  cd ~/ihome-router
+
+
+--------------------------------------------------------------------
+3. KONFIGURASI FILE .env
+--------------------------------------------------------------------
+Jika clone dari Git (file .env belum ada karena masuk .gitignore):
+  cp .env.example .env
+
+Edit file .env:
+  nano .env
+
+Pastikan variabel berikut sudah disesuaikan untuk VPS kamu:
+
+  1) JWT_SECRET (wajib kuat & rahasia)
+     Generate string acak baru di VPS dengan perintah:
+       openssl rand -hex 32
+     Lalu tempel hasilnya ke JWT_SECRET=...
+
+  2) INITIAL_PASSWORD (wajib diganti sebelum container dijalankan)
+     Contoh:
+       INITIAL_PASSWORD=PasswordKuatKamu!2026
+     Catatan: jika INITIAL_PASSWORD dikosongkan, akses login dari
+     IP remote/publik akan diblokir demi keamanan.
+
+  3) DATA_DIR & PORT (biarkan sesuai setting Docker):
+       DATA_DIR=/app/data
+       PORT=20127
+
+  4) AUTH_COOKIE_SECURE & BASE_URL:
+     - Jika akses langsung via HTTP (http://IP_VPS:20127):
+         AUTH_COOKIE_SECURE=false
+         BASE_URL=http://IP_VPS:20127
+         NEXT_PUBLIC_BASE_URL=http://IP_VPS:20127
+     - Jika memakai domain + HTTPS (Nginx / Caddy):
+         AUTH_COOKIE_SECURE=true
+         BASE_URL=https://router.domainkamu.com
+         NEXT_PUBLIC_BASE_URL=https://router.domainkamu.com
+
+
+--------------------------------------------------------------------
+4. BUILD IMAGE & JALANKAN DOCKER COMPOSE
+--------------------------------------------------------------------
+Pastikan berada di folder project (tempat Dockerfile &
+docker-compose.yml berada):
+
+Cara langsung build + jalankan dengan Docker Compose:
+  docker compose up -d --build
+
+Atau jika ingin build manual terlebih dahulu lalu jalankan compose:
+  docker build -t ihome-router:latest .
+  docker compose up -d
+
+Catatan:
+- Proses build pertama memakan waktu beberapa menit karena install
+  dependensi Node.js, kompilasi Next.js standalone, serta bundling
+  wreq-js & playwright-core.
+- Jika tag base image default bermasalah di registry, kamu bisa
+  override saat build:
+    docker compose build --build-arg NODE_IMAGE=node:22-alpine
+
+
+--------------------------------------------------------------------
+5. VERIFIKASI STATUS, HEALTHCHECK & LOGS
+--------------------------------------------------------------------
+Cek status container (pastikan status Up dan healthy):
+  docker compose ps
+
+Cek endpoint health dari dalam VPS:
+  curl -i http://127.0.0.1:20127/api/health
+  # Output yang diharapkan: {"ok":true}
+
+Lihat log aplikasi secara real-time:
+  docker compose logs -f ihome-router
+
+
+--------------------------------------------------------------------
+6. FIREWALL (JIKA AKSES LANGSUNG http://IP_VPS:20127)
+--------------------------------------------------------------------
+Jika VPS memakai UFW dan kamu mengakses langsung port 20127:
+  sudo ufw allow OpenSSH
+  sudo ufw allow 20127/tcp
+  sudo ufw enable
+  sudo ufw status
+
+Lalu buka di browser:
+  http://IP_VPS:20127
+
+Login menggunakan INITIAL_PASSWORD yang ada di .env. Setelah masuk
+dashboard, disarankan mengganti password di menu Settings.
+
+
+--------------------------------------------------------------------
+7. (DIREKOMENDASIKAN) HTTPS REVERSE PROXY (CADDY / NGINX)
+--------------------------------------------------------------------
+Agar dashboard, cookie auth, dan API key aman di internet, sangat
+disarankan menggunakan domain + HTTPS.
+
+Langkah A - Kunci port container ke localhost di docker-compose.yml:
+  Ubah bagian ports menjadi:
+    ports:
+      - "127.0.0.1:20127:20127"
+
+Langkah B - Update .env:
+  AUTH_COOKIE_SECURE=true
+  BASE_URL=https://router.domainkamu.com
+  NEXT_PUBLIC_BASE_URL=https://router.domainkamu.com
+
+  Lalu terapkan ulang:
+  docker compose up -d
+
+Langkah C - Contoh konfigurasi Caddy (/etc/caddy/Caddyfile) - HTTPS otomatis:
+  router.domainkamu.com {
+      reverse_proxy 127.0.0.1:20127
+  }
+  # Reload Caddy: sudo systemctl reload caddy
+
+Atau contoh konfigurasi Nginx:
+  server {
+      listen 80;
+      server_name router.domainkamu.com;
+
+      client_max_body_size 128M;
+
+      location / {
+          proxy_pass http://127.0.0.1:20127;
+          proxy_http_version 1.1;
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto $scheme;
+          proxy_set_header Upgrade $http_upgrade;
+          proxy_set_header Connection "upgrade";
+          proxy_buffering off;
+          proxy_read_timeout 300s;
+      }
+  }
+  # Lalu pasang SSL Let's Encrypt:
+  # sudo apt install -y certbot python3-certbot-nginx
+  # sudo certbot --nginx -d router.domainkamu.com
+
+
+--------------------------------------------------------------------
+8. (OPSIONAL) MENGAKTIFKAN HEADROOM (TOKEN SAVER)
+--------------------------------------------------------------------
+Secara default service headroom dinonaktifkan agar hemat RAM di VPS.
+Jika ingin mengaktifkan Headroom:
+
+1) Tambahkan di .env atau environment ihome-router di docker-compose.yml:
+     HEADROOM_URL=http://headroom:8787
+2) Jalankan dengan profile headroom:
+     docker compose --profile headroom up -d
+
+
+--------------------------------------------------------------------
+9. UPDATE, RESTART, & BACKUP DATA
+--------------------------------------------------------------------
+Melihat log:
+  docker compose logs -f ihome-router
+
+Restart container:
+  docker compose restart ihome-router
+
+Stop container (data SQLite di volume tetap aman):
+  docker compose down
+
+Update kode & rebuild image (TIDAK menghapus data SQLite):
+  git pull
+  docker compose up -d --build
+
+Backup volume data SQLite (ihome-router-data):
+  docker run --rm \
+    -v ihome-router-data:/data:ro \
+    -v $(pwd):/backup \
+    alpine tar czf /backup/ihome-router-backup-$(date +%F).tar.gz -C /data .
+
+Restore volume data SQLite:
+  docker compose down
+  docker run --rm \
+    -v ihome-router-data:/data \
+    -v $(pwd):/backup \
+    alpine sh -c "rm -rf /data/* && tar xzf /backup/ihome-router-backup-YYYY-MM-DD.tar.gz -C /data"
+  docker compose up -d
