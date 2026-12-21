@@ -1,7 +1,8 @@
 // Shared currency conversion & formatting utilities for Usage analytics
 // Default currency is IDR (Rupiah), with optional USD toggle.
 
-export const USD_TO_IDR_RATE = 16500;
+// OLD: export const USD_TO_IDR_RATE = 16500;
+export const USD_TO_IDR_RATE = 18000;
 export const DEFAULT_USAGE_CURRENCY = "IDR";
 export const USAGE_CURRENCY_STORAGE_KEY = "iHome-Router.usageCurrency";
 
@@ -16,6 +17,17 @@ const idrSubUnitFormatter = new Intl.NumberFormat("id-ID", {
 
 export function usdToIdr(usdAmount) {
   return (Number(usdAmount) || 0) * USD_TO_IDR_RATE;
+}
+
+export function usdToIdrRounded(usdAmount, decimals = 2) {
+  const factor = 10 ** decimals;
+  return Math.round(usdToIdr(usdAmount) * factor) / factor;
+}
+
+export function idrToUsd(idrAmount) {
+  const n = Number(idrAmount);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return n / USD_TO_IDR_RATE;
 }
 
 export function formatUsd(usdAmount, decimals = 2) {

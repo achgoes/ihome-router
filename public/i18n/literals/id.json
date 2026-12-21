@@ -1509,5 +1509,18 @@
   "Restart failed": "Gagal memulai ulang",
   "Install failed": "Gagal memasang",
   "Failed to start proxy": "Gagal memulai proxy",
-  "extras status failed": "Gagal mengambil status ekstra"
+  "extras status failed": "Gagal mengambil status ekstra",
+  "Configure per-model token costs in Rupiah (IDR)": "Atur biaya token per model dalam Rupiah (IDR)",
+  "Cache Write": "Cache Write",
+  "Cache Read": "Cache Read",
+  "Custom Priced:": "Tarif Kustom:",
+  "All Models": "Semua Model",
+  "Custom Only": "Hanya Kustom",
+  "Search model or provider...": "Cari model atau penyedia...",
+  "Default": "Bawaan",
+  "Reset to default pricing": "Kembalikan ke tarif bawaan",
+  "No models registered in active providers": "Belum ada model terdaftar pada penyedia aktif",
+  "No models match your filter": "Tidak ada model yang cocok dengan filter",
+  "Connect a provider or add models in the Providers menu first.": "Hubungkan penyedia atau tambahkan model di menu Providers terlebih dahulu.",
+  "Try clearing the search query or switching to All Models.": "Coba bersihkan kata pencarian atau pilih Semua Model."
 }

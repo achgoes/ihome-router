@@ -48,10 +48,22 @@ export async function getPricing() {
   return merged;
 }
 
-export async function getPricingForModel(provider, model) {
+const PRICING_FIELDS = ["input", "output", "cached", "reasoning", "cache_creation"];
+
+function sanitizePricingEntry(entry) {
+  if (!entry || typeof entry !== "object") return {};
+  const clean = {};
+  for (const field of PRICING_FIELDS) {
+    const val = entry[field];
+    if (typeof val === "number" && Number.isFinite(val) && val >= 0) {
+      clean[field] = val;
+    }
+  }
+  return clean;
+}
+
+export async function getDefaultPricingForModel(provider, model) {
   if (!model) return null;
-  const userPricing = await getUserPricing();
-  if (provider && userPricing[provider]?.[model]) return userPricing[provider][model];
   const { getPricingForModel: resolveConst, PROVIDER_PRICING, isFreeModel } = await import("open-sse/providers/pricing.js");
   // A hand-written gateway price and a free namespace stay authoritative; next
   // comes the list price synced daily from models.dev, so a price change upstream
@@ -65,6 +77,77 @@ export async function getPricingForModel(provider, model) {
   return resolveConst(provider, model);
 }
 
+// OLD: export async function getPricingForModel(provider, model) {
+// OLD:   if (!model) return null;
+// OLD:   const userPricing = await getUserPricing();
+// OLD:   if (provider && userPricing[provider]?.[model]) return userPricing[provider][model];
+// OLD:   ...
+// OLD: }
+export async function getPricingForModel(provider, model) {
+  if (!model) return null;
+  const [userPricing, baseDefault] = await Promise.all([
+    getUserPricing(),
+    getDefaultPricingForModel(provider, model),
+  ]);
+  const customRaw = provider ? userPricing[provider]?.[model] : null;
+  const custom = sanitizePricingEntry(customRaw);
+  const hasCustom = Object.keys(custom).length > 0;
+
+  if (!hasCustom) return baseDefault;
+  if (!baseDefault) {
+    return {
+      input: 0,
+      output: 0,
+      cached: 0,
+      reasoning: 0,
+      cache_creation: 0,
+      ...custom,
+    };
+  }
+  return {
+    ...baseDefault,
+    ...custom,
+  };
+}
+
+/**
+ * Resolve default, custom override, and effective rates (USD/1M tokens) for a list of models.
+ */
+export async function getModelsPricingSnapshot(items = []) {
+  const userPricing = await getUserPricing();
+  const snapshot = {};
+  for (const item of items) {
+    const provider = item?.provider;
+    const model = item?.model;
+    if (!provider || !model) continue;
+    const key = `${provider}::${model}`;
+    const baseDefault = await getDefaultPricingForModel(provider, model);
+    const custom = sanitizePricingEntry(userPricing[provider]?.[model]);
+    const hasCustom = Object.keys(custom).length > 0;
+    const defaultRates = {
+      input: Number(baseDefault?.input) || 0,
+      output: Number(baseDefault?.output) || 0,
+      cached: Number(baseDefault?.cached ?? baseDefault?.input) || 0,
+      cache_creation: Number(baseDefault?.cache_creation ?? baseDefault?.input) || 0,
+      reasoning: Number(baseDefault?.reasoning ?? baseDefault?.output) || 0,
+    };
+    const effectiveRates = hasCustom
+      ? { ...defaultRates, ...custom }
+      : defaultRates;
+
+    snapshot[key] = {
+      provider,
+      model,
+      hasDefault: Boolean(baseDefault),
+      hasCustom,
+      defaultRates,
+      customRates: custom,
+      effectiveRates,
+    };
+  }
+  return snapshot;
+}
+
 // Atomic merge inside transaction (per-provider read-modify-write)
 export async function updatePricing(pricingData) {
   const db = await getAdapter();
@@ -74,12 +157,22 @@ export async function updatePricing(pricingData) {
       const current = row ? (parseJson(row.value, {}) || {}) : {};
       const merged = { ...current };
       for (const [model, pricing] of Object.entries(models)) {
-        merged[model] = pricing;
+        // OLD: merged[model] = pricing;
+        const clean = sanitizePricingEntry(pricing);
+        if (Object.keys(clean).length === 0) {
+          delete merged[model];
+        } else {
+          merged[model] = clean;
+        }
       }
-      db.run(
-        `INSERT INTO kv(scope, key, value) VALUES('pricing', ?, ?) ON CONFLICT(scope, key) DO UPDATE SET value = excluded.value`,
-        [provider, stringifyJson(merged)]
-      );
+      if (Object.keys(merged).length === 0) {
+        db.run(`DELETE FROM kv WHERE scope = 'pricing' AND key = ?`, [provider]);
+      } else {
+        db.run(
+          `INSERT INTO kv(scope, key, value) VALUES('pricing', ?, ?) ON CONFLICT(scope, key) DO UPDATE SET value = excluded.value`,
+          [provider, stringifyJson(merged)]
+        );
+      }
     }
   });
   invalidate();

@@ -51,8 +51,11 @@ export {
 } from "./repos/aliasRepo.js";
 
 // Pricing
+// OLD: export {
+// OLD:   getPricing, getPricingForModel, updatePricing, resetPricing, resetAllPricing,
+// OLD: } from "./repos/pricingRepo.js";
 export {
-  getPricing, getPricingForModel, updatePricing, resetPricing, resetAllPricing,
+  getPricing, getDefaultPricingForModel, getPricingForModel, getModelsPricingSnapshot, updatePricing, resetPricing, resetAllPricing,
 } from "./repos/pricingRepo.js";
 
 // Disabled models

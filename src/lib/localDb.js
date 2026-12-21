@@ -16,6 +16,7 @@ export {
   getModelAliases, setModelAlias, deleteModelAlias,
   getCustomModels, addCustomModel, deleteCustomModel,
   getMitmAlias, setMitmAliasAll,
-  getPricing, getPricingForModel, updatePricing, resetPricing, resetAllPricing,
+  // OLD: getPricing, getPricingForModel, updatePricing, resetPricing, resetAllPricing,
+  getPricing, getDefaultPricingForModel, getPricingForModel, getModelsPricingSnapshot, updatePricing, resetPricing, resetAllPricing,
   exportDb, importDb,
 } from "@/lib/db/index.js";
