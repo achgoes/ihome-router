@@ -1658,7 +1658,8 @@ export default function ProfilePage() {
 
         {/* App Info */}
         <div className="text-center text-xs sm:text-sm text-text-muted py-4">
-          <p>{APP_CONFIG.name} v{APP_CONFIG.version}</p>
+          {/* OLD: <p>{APP_CONFIG.name} v{APP_CONFIG.version}</p> */}
+          <p>{APP_CONFIG.name} v{APP_CONFIG.version} - AchGoes Project</p>
           <p className="mt-1">{isRemoteHost ? "Remote Mode" : "Local Mode - All data stored on your machine"}</p>
         </div>
       </div>
