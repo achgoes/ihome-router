@@ -117,3 +117,42 @@ export async function getApiKeyPeriodUsage(key, reset, now = new Date()) {
   );
   return { cost: row?.cost || 0, tokens: row?.tokens || 0 };
 }
+
+/** Lifetime usage summary across all API keys: Map<trimmedApiKey, { totalRequests, totalCost }>. */
+export async function getApiKeysUsageSummary() {
+  const db = await getAdapter();
+  const rows = db.all(
+    `SELECT apiKey, COUNT(*) AS requests, COALESCE(SUM(cost), 0) AS cost
+     FROM usageHistory
+     WHERE apiKey IS NOT NULL
+     GROUP BY apiKey`
+  );
+  const map = new Map();
+  for (const r of rows) {
+    const k = typeof r.apiKey === "string" ? r.apiKey.trim() : "";
+    if (!k) continue;
+    const prev = map.get(k) || { totalRequests: 0, totalCost: 0 };
+    map.set(k, {
+      totalRequests: prev.totalRequests + (Number(r.requests) || 0),
+      totalCost: prev.totalCost + (Number(r.cost) || 0),
+    });
+  }
+  return map;
+}
+
+/** Lifetime usage summary for one API key: { totalRequests, totalCost }. */
+export async function getApiKeyUsageSummary(key) {
+  const trimmed = typeof key === "string" ? key.trim() : "";
+  if (!trimmed) return { totalRequests: 0, totalCost: 0 };
+  const db = await getAdapter();
+  const row = db.get(
+    `SELECT COUNT(*) AS requests, COALESCE(SUM(cost), 0) AS cost
+     FROM usageHistory
+     WHERE apiKey = ?`,
+    [trimmed]
+  );
+  return {
+    totalRequests: Number(row?.requests) || 0,
+    totalCost: Number(row?.cost) || 0,
+  };
+}

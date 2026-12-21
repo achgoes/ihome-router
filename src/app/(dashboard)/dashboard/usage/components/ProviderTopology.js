@@ -104,12 +104,13 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
-// Center 9Router node — pulse/glow on card only (no expanding rings)
+// OLD: // Center 9Router node — pulse/glow on card only (no expanding rings)
+// Center iHome-Router node — pulse/glow on card only (no expanding rings)
 function RouterNode({ data }) {
   const powering = (data.activeCount || 0) > 0;
   return (
     <div
-      className={`relative z-[1] flex items-center justify-center px-5 py-3 rounded-[16px] border min-w-[130px] ${
+      className={`relative z-[1] flex items-center justify-center px-5 py-3 rounded-[16px] border min-w-[156px] ${
         powering
           ? "topology-router-core border-primary bg-gradient-to-br from-primary/25 via-amber-400/20 to-cyan-400/25"
           : "border-border bg-surface"
@@ -121,6 +122,7 @@ function RouterNode({ data }) {
       <Handle type="source" position={Position.Left} id="left" className="!bg-transparent !border-0 !w-0 !h-0" />
       <Handle type="source" position={Position.Right} id="right" className="!bg-transparent !border-0 !w-0 !h-0" />
 
+      {/* OLD:
       <img
         src="/favicon.svg"
         alt="9Router"
@@ -130,6 +132,26 @@ function RouterNode({ data }) {
       />
       <span className={`text-sm font-bold ${powering ? "topology-router-label text-primary" : "text-text-main"}`}>
         9Router
+      </span>
+      */}
+      <div className={`w-7 h-7 mr-2.5 rounded-md overflow-hidden shrink-0 bg-white dark:bg-[#0b1020] ring-1 ring-black/10 dark:ring-white/15 ${powering ? "topology-router-icon" : ""}`}>
+        <img
+          src="/ihomerouter-terang-compressed.jpg"
+          alt="iHome-Router"
+          className="w-full h-full object-cover dark:hidden"
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          src="/ihomerouter-gelap-compressed.jpg"
+          alt="iHome-Router"
+          className="w-full h-full object-cover hidden dark:block"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <span className={`text-sm font-bold ${powering ? "topology-router-label text-primary" : "text-text-main"}`}>
+        iHome-Router
       </span>
       {data.activeCount > 0 && (
         <span className="topology-router-badge ml-2 px-1.5 py-0.5 rounded-full bg-brand-600 text-white text-xs font-bold tabular-nums">
@@ -299,7 +321,8 @@ function MeasurementGuard() {
 function buildLayout(providers, activeSet, errorSet, reduceMotion = false) {
   const nodeW = 180;
   const nodeH = 30;
-  const routerW = 120;
+  // OLD: const routerW = 120;
+  const routerW = 156;
   const routerH = 44;
   const nodeGap = 24;
 

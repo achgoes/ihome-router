@@ -5,6 +5,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { DATA_DIR } from "@/lib/dataDir";
 import { getSettings } from "@/lib/localDb";
+import { verifyPgUser } from "@/lib/auth/pgAuth";
 
 const DEFAULT_PASSWORD = "123456";
 const SESSION_MAX_AGE_SEC = 24 * 60 * 60;
@@ -74,8 +75,13 @@ export function clearDashboardAuthCookie(cookieStore) {
 }
 
 // Verify the current dashboard password (re-auth for sensitive actions).
-export async function verifyDashboardPassword(password) {
+// OLD: export async function verifyDashboardPassword(password) {
+export async function verifyDashboardPassword(password, username = null) {
   if (typeof password !== "string" || !password) return false;
+  if (username) {
+    const res = await verifyPgUser(username, password);
+    return res.ok;
+  }
   const settings = await getSettings();
   const storedHash = settings?.password;
   if (storedHash) return bcrypt.compare(password, storedHash);

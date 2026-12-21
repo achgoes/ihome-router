@@ -27,27 +27,30 @@ function generateCrc(machineId, keyId) {
 
 /**
  * Generate API key with machineId embedded
- * Format: sk-{machineId}-{keyId}-{crc8}
+ * OLD: Format: sk-{machineId}-{keyId}-{crc8}
+ * Format: ihome-{machineId}-{keyId}-{crc8}
  * @param {string} machineId - 16-char machine ID
  * @returns {{ key: string, keyId: string }}
  */
 export function generateApiKeyWithMachine(machineId) {
   const keyId = generateKeyId();
   const crc = generateCrc(machineId, keyId);
-  const key = `sk-${machineId}-${keyId}-${crc}`;
+  // OLD: const key = `sk-${machineId}-${keyId}-${crc}`;
+  const key = `ihome-${machineId}-${keyId}-${crc}`;
   return { key, keyId };
 }
 
 /**
  * Parse API key and extract machineId + keyId
- * Supports both formats:
- * - New: sk-{machineId}-{keyId}-{crc8}
+ * Supports formats:
+ * - New: ihome-{machineId}-{keyId}-{crc8} / legacy sk-{machineId}-{keyId}-{crc8}
  * - Old: sk-{random8}
  * @param {string} apiKey
  * @returns {{ machineId: string, keyId: string, isNewFormat: boolean } | null}
  */
 export function parseApiKey(apiKey) {
-  if (!apiKey || !apiKey.startsWith("sk-")) return null;
+  // OLD: if (!apiKey || !apiKey.startsWith("sk-")) return null;
+  if (!apiKey || (!apiKey.startsWith("ihome-") && !apiKey.startsWith("sk-"))) return null;
 
   const parts = apiKey.split("-");
   

@@ -24,6 +24,7 @@ import { keyEditPatch } from "./components/keyAccessDraft";
 import styles from "./components/KeyEditor.module.css";
 import KeyLimitFields, { limitFormFromKey, limitFormError, limitPayloadFromForm } from "./components/KeyLimitFields";
 import { KeyLimitBadge, KeyLimitMeter } from "./components/KeyLimitStatus";
+import KeyUsageStatus from "./components/KeyUsageStatus";
 import { API_KEY_NAME_MAX_LENGTH, API_KEY_NOTE_MAX_LENGTH } from "@/shared/constants/apiKeys.js";
 export default function APIPageClient({ machineId }) {
   const [keys, setKeys] = useState([]);
@@ -115,9 +116,18 @@ export default function APIPageClient({ machineId }) {
     if (tsLogRef.current) tsLogRef.current.scrollTop = tsLogRef.current.scrollHeight;
   }, [tsInstallLog]);
 
+  // OLD: useEffect(() => {
+  // OLD:   fetchData({ provisionDefault: true });
+  // OLD:   loadSettings();
+  // OLD: }, []);
   useEffect(() => {
     fetchData({ provisionDefault: true });
     loadSettings();
+    const onVisible = () => {
+      if (!document.hidden) fetchData();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
   // OLD: Tunnel & Tailscale status polling disabled (UI hidden)
@@ -282,7 +292,8 @@ export default function APIPageClient({ machineId }) {
   const fetchData = async ({ provisionDefault = false } = {}) => {
     try {
       const fetchKeys = async () => {
-        const res = await fetch("/api/keys");
+        // OLD: const res = await fetch("/api/keys");
+        const res = await fetch("/api/keys", { cache: "no-store" });
         if (!res.ok) throw new Error("Failed to load API keys");
         const data = await res.json();
         if (!Array.isArray(data.keys)) throw new Error("Invalid API key list");
@@ -1200,12 +1211,22 @@ export default function APIPageClient({ machineId }) {
                     <span className="material-symbols-outlined text-[18px]">delete</span>
                   </button>
                 </div>
-                <div className="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                {/* OLD: <div className="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
                   <span className="text-xs text-text-muted">
                     Created {new Date(key.createdAt).toLocaleDateString()}
                   </span>
                   <KeyAccessSummary access={key.access} onEdit={() => handleEditKey(key)} />
                   <KeyLimitMeter status={key.limitStatus} />
+                </div> */}
+                <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                    <span className="text-xs text-text-muted">
+                      Created {new Date(key.createdAt).toLocaleDateString()}
+                    </span>
+                    <KeyAccessSummary access={key.access} onEdit={() => handleEditKey(key)} />
+                    <KeyLimitMeter status={key.limitStatus} />
+                  </div>
+                  <KeyUsageStatus usage={key.usage} />
                 </div>
               </div>
             ))}

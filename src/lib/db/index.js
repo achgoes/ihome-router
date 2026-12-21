@@ -30,8 +30,11 @@ export {
 } from "./repos/proxyPoolsRepo.js";
 
 // API keys
+// OLD: export {
+// OLD:   getApiKeys, getApiKeyById, getApiKeyByKey, createApiKey, updateApiKey, deleteApiKey, validateApiKey, getApiKeyPeriodUsage,
+// OLD: } from "./repos/apiKeysRepo.js";
 export {
-  getApiKeys, getApiKeyById, getApiKeyByKey, createApiKey, updateApiKey, deleteApiKey, validateApiKey, getApiKeyPeriodUsage,
+  getApiKeys, getApiKeyById, getApiKeyByKey, createApiKey, updateApiKey, deleteApiKey, validateApiKey, getApiKeyPeriodUsage, getApiKeysUsageSummary, getApiKeyUsageSummary,
 } from "./repos/apiKeysRepo.js";
 
 // Combos
